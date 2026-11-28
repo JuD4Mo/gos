@@ -1,0 +1,126 @@
+/* Design tokens. Every color in the app comes from here, so a theme switch
+   is a single attribute change on <html>. Values follow the brand palette,
+   adjusted where WCAG contrast required it (see docs/design-system.md). */
+
+:root {
+  /* brand */
+  --plum: #301936;
+  --berry: #64264e;
+  --magenta: #a51d68;
+  --rose: #c98db5;
+  --lavender: #e2c8dc;
+  --coral: #e44743;
+  --ivory: #f8eff1;
+  --botanical: #526b55;
+
+  /* type */
+  --font-brand: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-editorial: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --font-ui: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
+  --font-code: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 20px;
+  --fs-display: clamp(40px, 6vw, 76px);
+
+  /* space & shape */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+
+  --topbar-h: 44px;
+  --toolbar-h: 40px;
+  --statusbar-h: 26px;
+
+  /* motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+  --t-slow: 420ms;
+}
+
+/* ---------- Songs of Go (dark, default) ---------- */
+:root,
+[data-theme="songs-of-go"] {
+  color-scheme: dark;
+  --bg: #251727;
+  --sidebar: #301936;
+  --editor-bg: #211724;
+  --surface: #382139;
+  --surface-2: #48263f;
+  --accent: #a51d68;
+  --accent-hover: #b82576;
+  --accent-ink: #f8eff1;
+  --active: #c98db5;
+  --deco: #e44743;
+  --text: #f8eff1;
+  --text-2: #d1b5cb;
+  --text-3: #b398ae; /* spec #AB8FA7, lightened for AA on elevated surfaces */
+  --border: #59374f;
+  --border-soft: #3f2640;
+  --selection: #64264e;
+  --success: #a7c99b;
+  --warning: #f4be86;
+  --error: #ff8585;
+  --info: #c9b8e8;
+  --focus: #e2c8dc;
+  --shadow: 0 12px 32px rgb(10 4 12 / 0.45);
+  --overlay: rgb(20 10 22 / 0.66);
+  --hover: rgb(248 239 241 / 0.06);
+  --press: rgb(248 239 241 / 0.1);
+
+  --logo-ink: #f8eff1;
+  --logo-shadow: #e44743;
+  --logo-petal: #c98db5;
+  --art-plane: #a51d68;
+  --art-sun: #e44743;
+  --art-diag: #301936;
+}
+
+/* ---------- Invitation to Go (light) ---------- */
+[data-theme="invitation-to-go"] {
+  color-scheme: light;
+  --bg: #f8eff1;
+  --sidebar: #f0dfe7;
+  --editor-bg: #fff9f7;
+  --surface: #f5e6eb;
+  --surface-2: #fff9f7;
+  --accent: #a51d68;
+  --accent-hover: #8f1659;
+  --accent-ink: #fff9f7;
+  --active: #64264e;
+  --deco: #e44743;
+  --text: #301936;
+  --text-2: #64264e;
+  --text-3: #76596e;
+  --border: #dec5d4;
+  --border-soft: #ead7e0;
+  --selection: #e2c8dc;
+  --success: #3d6945;
+  --warning: #95601e;
+  --error: #b62d36;
+  --info: #5b4a86;
+  --focus: #a51d68;
+  --shadow: 0 12px 32px rgb(48 25 54 / 0.14);
+  --overlay: rgb(48 25 54 / 0.32);
+  --hover: rgb(48 25 54 / 0.05);
+  --press: rgb(48 25 54 / 0.09);
+
+  --logo-ink: #a51d68;
+  --logo-shadow: #e44743;
+  --logo-petal: #64264e;
+  --art-plane: #c98db5;
+  --art-sun: #e44743;
+  --art-diag: #64264e;
+}
