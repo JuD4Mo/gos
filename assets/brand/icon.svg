@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="sq"><rect x="16" y="16" width="480" height="480" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="512" height="512" fill="#301936"/>
+    <!-- diagonal shadow plane -->
+    <path d="M512 120 L512 512 L130 512 Z" fill="#251727"/>
+    <!-- the record -->
+    <circle cx="256" cy="262" r="168" fill="#A51D68"/>
+    <circle cx="256" cy="262" r="168" fill="none" stroke="#64264E" stroke-width="3" stroke-dasharray="2 10" opacity="0.6"/>
+    <circle cx="256" cy="262" r="120" fill="none" stroke="#64264E" stroke-width="2" opacity="0.55"/>
+    <path d="M256 94 A168 168 0 0 1 424 262 L256 262 Z" fill="#000" opacity="0.12"/>
+  </g>
+  <!-- script G + petal -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30">
+    <path transform="translate(8 8)" stroke="#E44743" d="M318 186 C300 140 236 126 196 160 C150 198 156 290 210 312 C254 330 300 302 304 262 L304 252 L270 252"/>
+    <path stroke="#F8EFF1" d="M318 186 C300 140 236 126 196 160 C150 198 156 290 210 312 C254 330 300 302 304 262 L304 252 L270 252"/>
+  </g>
+  <path d="M352 150 C372 128 398 144 386 178 C379 196 366 206 350 214 C358 192 332 176 352 150 Z" fill="#F8EFF1"/>
+</svg>
