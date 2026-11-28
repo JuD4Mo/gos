@@ -1,0 +1,4 @@
+# Wails template files: keep them out of the language stats
+build/windows/installer/** linguist-vendored
+# Example definitions are Go programs stored as Python strings
+scripts/examples_*.py linguist-generated
