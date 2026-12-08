@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Go's does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For security problems, please use **Security → Report a vulnerability** instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Go code to reproduce (if relevant)
+      render: go
+  - type: textarea
+    id: output
+    attributes:
+      label: Console output or error message
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Go's version
+      description: Shown on the About screen.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Linux, Windows, macOS]
+    validations:
+      required: true
+  - type: input
+    id: osversion
+    attributes:
+      label: OS version
+      placeholder: "Ubuntu 24.04"
+  - type: input
+    id: goversion
+    attributes:
+      label: Go and gopls versions
+      description: Shown in the status bar, or run `go version` and `gopls version`.
+      placeholder: "go1.27.1, gopls v0.23.0"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
