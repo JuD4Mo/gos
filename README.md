@@ -43,6 +43,29 @@ band Her's.
 - Command palette, keyboard shortcuts, resizable panels, dark & light themes, interface zoom (50–200 %).
 - **Private by design**: offline, no telemetry, nothing leaves your machine.
 
+## Download
+
+Get the latest build from [Releases](https://github.com/JuD4Mo/gos/releases):
+
+- **Linux** (tested): `gos-<version>-linux-amd64.tar.gz` → extract and run `./install.sh`
+  (installs to `~/.local` and adds Go's to the app menu; `./uninstall.sh` removes it).
+- **Windows / macOS** (experimental, untested, unsigned): `.zip` files.
+
+Go's needs the **Go SDK (1.22+)** installed to run programs, and gopls for completion.
+
+## Releasing
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a tag is pushed:
+
+```bash
+git tag -a v0.1.0 -m "Go's v0.1.0"
+git push origin v0.1.0
+```
+
+The workflow runs the tests, builds Linux, Windows and macOS packages with the version
+taken from the tag, and publishes them with `SHA256SUMS.txt`. CI (`ci.yml`) runs the
+same tests on every push and pull request.
+
 ## Requirements (Linux)
 
 - Go **1.22+** (`go version`)
