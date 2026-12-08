@@ -32,8 +32,10 @@ import (
 	"gos/internal/workspace"
 )
 
-// Version of Go's.
-const Version = "0.1.0"
+// Version of Go's. Release builds set it from the git tag:
+//
+//	-ldflags "-X gos/internal/core.Version=0.2.0"
+var Version = "0.1.0-dev"
 
 // Event names shared with the frontend.
 const (
