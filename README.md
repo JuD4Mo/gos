@@ -162,6 +162,17 @@ cd frontend && npx tsc --noEmit
 - On non-Linux platforms Stop kills only the direct child process (not yet tested there).
 - History stores stdout and stderr separately, so restored output is not interleaved.
 
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
+checks and conventions, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+Security issues: please follow [SECURITY.md](SECURITY.md).
+
+## License
+
+Go's is released under the [MIT License](LICENSE). Third-party licenses
+(fonts, Monaco, Lucide, Wails) are in [LICENSES/](LICENSES).
+
 ## Credits
 
 Built with Go, gopls, Wails, Monaco Editor, Lucide, Vite and TypeScript.
