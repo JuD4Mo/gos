@@ -50,6 +50,7 @@ type Settings struct {
 	FormatOnRun     bool `json:"formatOnRun"`
 	Autosave        bool `json:"autosave"`
 	AutosaveDelayMs int  `json:"autosaveDelayMs"`
+	LearnHarness    bool `json:"learnHarness"`
 }
 
 // Defaults returns the factory settings.

@@ -47,20 +47,25 @@ func run() error {
 	if err := app.Init(core.Options{Paths: paths}); err != nil {
 		return err
 	}
+	app.QueueLearnHarness(os.Args[1:])
 
 	logFile := filepath.Join(paths.State, "gos.log")
 	return wails.Run(&options.App{
-		Title:                    "Go's",
-		Width:                    1280,
-		Height:                   820,
-		MinWidth:                 760,
-		MinHeight:                520,
-		BackgroundColour:         &options.RGBA{R: 0x25, G: 0x17, B: 0x27, A: 255},
-		AssetServer:              &assetserver.Options{Assets: frontend},
-		OnStartup:                app.Startup,
-		OnDomReady:               app.DomReady,
-		OnBeforeClose:            app.BeforeClose,
-		OnShutdown:               app.Shutdown,
+		Title:            "Go's",
+		Width:            1280,
+		Height:           820,
+		MinWidth:         760,
+		MinHeight:        520,
+		BackgroundColour: &options.RGBA{R: 0x25, G: 0x17, B: 0x27, A: 255},
+		AssetServer:      &assetserver.Options{Assets: frontend},
+		OnStartup:        app.Startup,
+		OnDomReady:       app.DomReady,
+		OnBeforeClose:    app.BeforeClose,
+		OnShutdown:       app.Shutdown,
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               "98adb299-3380-4a58-a586-c095559abaa2",
+			OnSecondInstanceLaunch: func(data options.SecondInstanceData) { app.QueueLearnHarness(data.Args) },
+		},
 		Bind:                     []any{app},
 		Logger:                   logger.NewFileLogger(logFile),
 		LogLevel:                 logger.WARNING,

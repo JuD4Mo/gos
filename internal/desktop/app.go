@@ -28,7 +28,11 @@ type App struct {
 	mu  sync.Mutex
 	ctx context.Context
 
-	flushed chan struct{}
+	flushed        chan struct{}
+	exerciseLaunch exerciseLink
+	exerciseMu     sync.Mutex
+	exerciseDir    string
+	exerciseLinks  map[string]exerciseLink
 }
 
 // NewApp creates the binding object. The core is created in Startup,
@@ -55,6 +59,8 @@ func (a *App) Init(opts core.Options) error {
 		return err
 	}
 	a.core = c
+	a.exerciseDir = filepath.Join(opts.Paths.State, "learnharness-drafts")
+	a.exerciseLinks = make(map[string]exerciseLink)
 	return nil
 }
 
