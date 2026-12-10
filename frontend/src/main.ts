@@ -10,10 +10,10 @@ import { h, $, debounce, kbd, mod } from "./components/dom";
 import { icon } from "./components/icons";
 import { logo, sprig } from "./components/art";
 import { toast } from "./components/toast";
-import { openDialog } from "./components/dialog";
+import { confirmDialog, openDialog } from "./components/dialog";
 import { makeSplitter } from "./components/splitter";
 import { Store, isActive, statusLabel, type View } from "./application/store";
-import { backend, on, errorMessage, type Bootstrap, type Diagnostics, type ExecEvent, type Example, type HistoryEntry, type LSPStatus, type Origin, type SDKInfo, type Settings, type Tab } from "./services/backend";
+import { backend, on, errorMessage, type Bootstrap, type Diagnostics, type ExecEvent, type Example, type ExerciseDraft, type HistoryEntry, type LSPStatus, type Origin, type SDKInfo, type Settings, type Tab } from "./services/backend";
 import { Editor, parseCompilerErrors } from "./features/editor/editor";
 import { Console } from "./features/console/console";
 import { LearningView, cleanSummary } from "./features/views/learning";
@@ -50,6 +50,9 @@ class App {
   root = $("#app");
   /** One debounced autosave per tab, so typing in two tabs never drops a save. */
   private codeSavers = new Map<string, ReturnType<typeof debounce<[string]>>>();
+  private exerciseBusy = new Set<string>();
+  private exerciseConnected = new Set<string>();
+  private exerciseViewRevision = 0;
   private saveState!: ReturnType<typeof debounce<[]>>;
   private views = new Map<View, HTMLElement>();
   private els: Record<string, HTMLElement> = {};
@@ -73,6 +76,14 @@ class App {
     this.buildShell();
 
     const tabs = b.session.tabs;
+    await Promise.all(tabs.map(async tab => {
+      if (tab.origin.kind !== "learnharness" || !tab.origin.ref) return;
+      try {
+        const draft = await backend.readExercise(tab.origin.ref);
+        tab.code = draft.code;
+        tab.baseline = draft.baseline;
+      } catch { /* Keep the workspace copy if its draft cannot be read. */ }
+    }));
     const first = tabs.find((t) => t.id === b.session.state.active) ?? tabs[0];
     this.editor = new Editor($(".editor-host", this.root), { id: first.id, code: first.code }, b.settings, {
       onChange: (id, code) => this.onCodeChange(id, code),
@@ -93,6 +104,9 @@ class App {
     this.renderTabs();
     this.renderStatus();
     this.refreshDirty();
+    on("learnharness:open", () => void this.takeExercise());
+    void this.takeExercise();
+    void this.renderExercise();
 
     backend.learningCatalog().then((c) => this.learning.setCatalog(c));
     backend.startLanguageServer(first.code);
@@ -176,7 +190,8 @@ class App {
     });
     const consoleResizer = h("div", { class: "console-resizer", "aria-label": "Resize console" });
     const editorArea = h("div", { class: "editor-area" }, h("div", { class: "editor-host" }), consoleResizer, this.console.el);
-    const editorView = h("section", { class: "view view-editor", "aria-label": "Editor" }, toolbar, editorArea);
+    const exerciseBar = h("div", { class: "exercise-bar", hidden: true });
+    const editorView = h("section", { class: "view view-editor", "aria-label": "Editor" }, toolbar, exerciseBar, editorArea);
 
     this.learning = new LearningView((ex) => this.loadExample(ex), (ex) => this.previewExample(ex));
     this.snippets = new SnippetsView({
@@ -208,7 +223,7 @@ class App {
     const statusbar = h("footer", { class: "statusbar" });
     const shell = h("div", { class: "app" }, topbar, h("div", { class: "body" }, sidebar, sidebarResizer, main), statusbar);
     this.root.appendChild(shell);
-    this.els = { shell, themeBtn, name, pill, tabStrip, runBtn, stopBtn, statusbar, editorArea, consoleResizer, sidebarResizer };
+    this.els = { shell, themeBtn, name, pill, tabStrip, runBtn, stopBtn, statusbar, editorArea, consoleResizer, sidebarResizer, exerciseBar };
 
     makeSplitter(consoleResizer, {
       axis: "y",
@@ -355,6 +370,7 @@ class App {
   /** Per-tab UI that must follow the active tab. */
   private afterSwitch() {
     const t = this.activeTab();
+    void this.renderExercise();
     (this.els.name as HTMLInputElement).value = t.name;
     this.editor.setBuildMarkers([]);
     this.editor.setBuildMarkers([], "gofmt");
@@ -381,7 +397,11 @@ class App {
     const ws = this.store.state.workspace;
     const tab = ws.tabs.find((t) => t.id === id);
     if (!tab) return;
-    if (this.isDirty(tab)) {
+    if (tab.origin.kind === "learnharness" && tab.origin.ref) {
+      try { await backend.saveExercise(tab.origin.ref, this.editor.codeOf(id)); }
+      catch (e) { toast(errorMessage(e), "error"); return; }
+      this.codeSavers.get(id)?.cancel();
+    } else if (this.isDirty(tab)) {
       let saveFirst = false;
       const ok = await openDialog({
         title: `Close ${tab.name}?`,
@@ -459,7 +479,7 @@ class App {
     const tabEl = this.els.tabStrip.querySelector(`[data-id="${id}"]`);
     const tab = this.store.state.workspace.tabs.find((t) => t.id === id);
     if (tabEl && tab) tabEl.classList.toggle("is-dirty", this.isDirty(tab, code));
-    if (this.store.state.settings.autosave) {
+    if (this.store.state.settings.autosave || tab?.origin.kind === "learnharness") {
       this.store.set({ saved: "saving" });
       let saver = this.codeSavers.get(id);
       if (!saver) {
@@ -471,8 +491,12 @@ class App {
   }
 
   private async persistCode(id: string, code: string) {
-    if (!this.store.state.workspace.tabs.some((t) => t.id === id)) return; // closed meanwhile
-    try { await backend.saveTab(id, code); this.store.set({ saved: "saved" }); this.flashSaved(); }
+    const tab = this.store.state.workspace.tabs.find((t) => t.id === id);
+    if (!tab) return;
+    try {
+      if (tab.origin.kind === "learnharness" && tab.origin.ref) await backend.saveExercise(tab.origin.ref, code);
+      await backend.saveTab(id, code); this.store.set({ saved: "saved" }); this.flashSaved();
+    }
     catch (e) { this.store.set({ saved: "error" }); toast(`Autosave failed: ${errorMessage(e)}`, "error"); }
   }
 
@@ -485,9 +509,9 @@ class App {
 
   private async flushAll() {
     for (const saver of this.codeSavers.values()) saver.flush();
-    if (this.store.state.settings.autosave) {
-      await Promise.all(this.store.state.workspace.tabs.map((t) => backend.saveTab(t.id, this.editor.codeOf(t.id)).catch(() => {})));
-    }
+    await Promise.all(this.store.state.workspace.tabs
+      .filter((t) => this.store.state.settings.autosave || t.origin.kind === "learnharness")
+      .map((t) => this.persistCode(t.id, this.editor.codeOf(t.id))));
     this.saveState.flush();
     await this.persistState();
   }
@@ -536,6 +560,7 @@ class App {
   }
 
   private markSaved(id: string, name: string) {
+    if (this.activeTab().origin.kind === "learnharness") return;
     const n = name.endsWith(".go") ? name : `${name}.go`;
     (this.els.name as HTMLInputElement).value = n;
     this.patchTab(this.store.state.workspace.active, { name: n, origin: { kind: "snippet", ref: id }, baseline: this.editor.code });
@@ -561,6 +586,87 @@ class App {
       } catch { /* snippet deleted meanwhile: fall through to "save as" */ }
     }
     await this.snippets.saveCurrent();
+  }
+
+  private async takeExercise() {
+    try {
+      const exercise = await backend.takeLearnHarness();
+      if (!exercise) return;
+      this.exerciseConnected.add(exercise.id);
+      this.openTab({ code: exercise.code, name: "exercise.go", baseline: exercise.baseline,
+        origin: { kind: "learnharness", ref: exercise.id } });
+      void this.renderExercise();
+    } catch (e) { toast(errorMessage(e), "warning", 7000); }
+  }
+
+  private async renderExercise() {
+    const bar = this.els.exerciseBar;
+    const tab = this.activeTab();
+    const ref = tab.origin.ref;
+    const revision = ++this.exerciseViewRevision;
+    bar.hidden = true;
+    if (tab.origin.kind !== "learnharness" || !ref) return;
+    let exercise: ExerciseDraft;
+    try { exercise = await backend.readExercise(ref); }
+    catch (e) { if (revision === this.exerciseViewRevision) toast(errorMessage(e), "error"); return; }
+    if (revision !== this.exerciseViewRevision) return;
+    const ready = this.store.state.settings.learnHarness && this.exerciseConnected.has(ref) && !exercise.closed;
+    const busy = this.exerciseBusy.has(ref);
+    bar.replaceChildren(
+      h("details", { open: true }, h("summary", {}, `LearnHarness · ${exercise.mode === "lesson" ? "Lesson" : "Practice"}`),
+        h("div", { class: "exercise-statement" }, exercise.statement)),
+      h("div", { class: "exercise-actions" },
+        h("button", { class: "btn btn-ghost", disabled: busy, onclick: () => void this.discardExercise(tab.id, ref) }, "Discard draft"),
+        h("button", { class: "btn btn-primary", disabled: !ready || busy,
+          title: exercise.closed ? "This exercise is closed" : ready ? "Submit the current code" : "Enable the integration and reopen from LearnHarness",
+          onclick: () => this.submitExercise(tab.id, exercise) }, busy ? "Submitting…" : "Submit to LearnHarness")),
+    );
+    bar.hidden = false;
+  }
+
+  private async discardExercise(tabId: string, ref: string) {
+    if (!await confirmDialog("Discard draft?", "Restore the last submitted code or the starter. Saved snippets and deliveries are kept.", "Discard")) return;
+    if (this.store.state.workspace.active !== tabId || this.exerciseBusy.has(ref)) return;
+    this.codeSavers.get(tabId)?.cancel();
+    try {
+      const restored = await backend.discardExercise(ref);
+      if (this.store.state.workspace.active === tabId) {
+        this.editor.replace(restored.code, { silent: true, resetUndo: true });
+        this.patchTab(tabId, { baseline: restored.baseline });
+        this.refreshDirty();
+      }
+      await backend.saveTab(tabId, restored.code);
+      void this.renderExercise();
+    } catch (e) { toast(errorMessage(e), "error"); }
+  }
+
+  private submitExercise(tabId: string, exercise: ExerciseDraft) {
+    const thinking = h("textarea", { class: "input", rows: 4, "aria-label": "Reasoning (optional)" });
+    thinking.value = exercise.thinking;
+    void openDialog({
+      title: "Submit to LearnHarness", confirm: "Submit", body: h("div", { class: "stack" },
+        h("p", {}, "Send the current code and, optionally, explain your reasoning."), thinking),
+      onConfirm: () => {
+        if (this.store.state.workspace.active !== tabId || this.exerciseBusy.has(exercise.id)) return false;
+        const code = this.editor.codeOf(tabId);
+        this.exerciseBusy.add(exercise.id);
+        void this.renderExercise();
+        void backend.submitExercise(exercise.id, code, thinking.value).then(async (result) => {
+          if (result === "saved") {
+            const saved = await backend.readExercise(exercise.id);
+            if (this.store.state.workspace.tabs.some(t => t.id === tabId)) this.patchTab(tabId, { baseline: saved.baseline });
+            toast("Saved in LearnHarness", "success");
+          } else if (result === "refused") {
+            toast("Open the exercise in LearnHarness and try again. Your draft is saved.", "warning", 7000);
+          } else {
+            toast("Delivery could not be confirmed. Check the exercise in LearnHarness before submitting again.", "warning", 9000);
+          }
+        }).catch(e => toast(errorMessage(e), "error", 7000)).finally(() => {
+          this.exerciseBusy.delete(exercise.id);
+          void this.renderExercise();
+        });
+      },
+    });
   }
 
   // ======================= run / stop / format =======================
@@ -648,6 +754,7 @@ class App {
     if (s.theme !== prev.theme) this.applyTheme(s.theme, true);
     if (s.zoom !== prev.zoom) this.applyZoom(s.zoom, true);
     this.editor.apply(s);
+    if (s.learnHarness !== prev.learnHarness) void this.renderExercise();
     if (s.autosaveDelayMs !== prev.autosaveDelayMs) { for (const sv of this.codeSavers.values()) sv.flush(); this.codeSavers.clear(); }
   }
 

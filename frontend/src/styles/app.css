@@ -261,6 +261,19 @@ body.resizing-x .body { transition: none; }
 @keyframes view-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* ============ editor view ============ */
+.exercise-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+}
+.exercise-bar[hidden] { display: none; }
+.exercise-bar details { flex: 1 1 16rem; min-width: 0; }
+.exercise-bar summary { cursor: pointer; }
+.exercise-statement { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 10rem; overflow: auto; }
+.exercise-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .editor-toolbar {
   height: var(--toolbar-h); flex: none;
   display: flex; align-items: center; gap: var(--s2);

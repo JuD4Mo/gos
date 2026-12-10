@@ -21,6 +21,7 @@ export interface ExecEvent {
 }
 
 export interface Settings {
+  learnHarness: boolean;
   schemaVersion: number; theme: string;
   fontSize: number; tabSize: number; insertSpaces: boolean; wordWrap: boolean; minimap: boolean; ligatures: boolean;
   zoom: number;
@@ -37,6 +38,11 @@ export interface Layout {
 
 export type OriginKind = "scratch" | "snippet" | "example" | "history";
 export interface Origin { kind: OriginKind | string; ref?: string }
+
+export interface ExerciseDraft {
+  id: string; mode: "lesson" | "practice"; statement: string; starterCode: string;
+  code: string; baseline: string; thinking: string; closed: boolean;
+}
 
 /** An open editor tab (its code lives in the editor model). */
 export interface Tab {
@@ -137,6 +143,11 @@ export const backend = {
 
   saveTab: (id: string, code: string) => call<void>("SaveTab", id, code),
   saveState: (st: WorkspaceState) => call<void>("SaveState", st),
+  takeLearnHarness: () => call<ExerciseDraft | null>("TakeLearnHarness"),
+  readExercise: (id: string) => call<ExerciseDraft>("ReadExercise", id),
+  saveExercise: (id: string, code: string) => call<void>("SaveExercise", id, code),
+  discardExercise: (id: string) => call<ExerciseDraft>("DiscardExercise", id),
+  submitExercise: (id: string, code: string, thinking: string) => call<string>("SubmitExercise", id, code, thinking),
   flushDone: () => call<void>("FlushDone"),
 
   lspSync: (text: string) => call<number>("LSPSync", text),

@@ -53,6 +53,7 @@ export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number)
     if (t !== undefined && lastArgs) { clearTimeout(t); t = undefined; fn(...lastArgs); }
   };
   d.pending = () => t !== undefined;
+  d.cancel = () => { clearTimeout(t); t = undefined; lastArgs = undefined; };
   return d;
 }
 
