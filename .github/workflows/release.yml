@@ -85,7 +85,7 @@ jobs:
         run: |
           NAME="gos-${{ steps.v.outputs.tag }}-${{ matrix.asset }}"
           mkdir -p "dist/$NAME"
-          cp build/bin/gos build/appicon.png README.md packaging/linux/install.sh packaging/linux/uninstall.sh "dist/$NAME/"
+          cp build/bin/gos build/appicon.png README.md LICENSE packaging/linux/install.sh packaging/linux/uninstall.sh "dist/$NAME/"
           cp -r LICENSES "dist/$NAME/"
           chmod +x "dist/$NAME/gos" "dist/$NAME/install.sh" "dist/$NAME/uninstall.sh"
           tar -C dist -czf "dist/$NAME.tar.gz" "$NAME"
@@ -97,7 +97,7 @@ jobs:
         run: |
           $name = "gos-${{ steps.v.outputs.tag }}-${{ matrix.asset }}"
           New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
-          Copy-Item build/bin/gos.exe, README.md -Destination "dist/$name/"
+          Copy-Item build/bin/gos.exe, README.md, LICENSE -Destination "dist/$name/"
           Copy-Item -Recurse LICENSES "dist/$name/"
           Compress-Archive -Path "dist/$name/*" -DestinationPath "dist/$name.zip"
           Remove-Item -Recurse -Force "dist/$name"
