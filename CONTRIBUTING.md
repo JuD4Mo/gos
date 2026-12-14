@@ -21,22 +21,22 @@ You need:
 
 ```bash
 git clone https://github.com/<you>/gos.git
-cd gos/frontend && npm ci && cd ..
-wails dev        # app with hot reload (build tags come from wails.json)
-wails build      # → build/bin/gos
+cd gos
+make deps        # frontend dependencies + toolchain check
+make dev         # app with hot reload, test data in /tmp/gos-dev
+make build       # → build/bin/gos
+make help        # all targets
 ```
 
-`GOS_DATA_DIR=/tmp/gos-dev wails dev` keeps your test data away from your real
-snippets and history.
+`make dev` keeps your test data away from your real snippets and history
+(`make dev-real` uses them).
 
 ## Before opening a pull request
 
 Run the same checks as CI:
 
 ```bash
-go vet ./internal/... ./assets/...
-go test -race ./internal/... ./assets/...
-cd frontend && npx tsc --noEmit && npx vite build
+make check       # go vet, race tests, gofmt and the TypeScript type-check
 ```
 
 `go test ./...` from the root also tries to build the desktop shell, which needs
@@ -67,8 +67,7 @@ Examples are generated: edit the definitions in `scripts/examples_*.py`, not the
 files in `assets/_examples/`, then:
 
 ```bash
-python3 scripts/gen_examples.py
-go test ./internal/learning/   # compiles and runs every example
+make examples    # regenerates assets/_examples and runs every example
 ```
 
 Each example must be gofmt-clean and behave as its `outcome` says

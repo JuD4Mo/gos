@@ -58,9 +58,11 @@ Go's needs the **Go SDK (1.22+)** installed to run programs, and gopls for compl
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a tag is pushed:
 
 ```bash
-git tag -a v0.1.0 -m "Go's v0.1.0"
-git push origin v0.1.0
+make release V=0.2.0   # checks, then tags v0.2.0 and pushes the tag
 ```
+
+`make release` refuses to run with uncommitted changes, outside `main`, when `main`
+is not in sync with `origin/main`, or if the tag exists; it runs `make check` first.
 
 The workflow runs the tests, builds Linux, Windows and macOS packages with the version
 taken from the tag, and publishes them with `SHA256SUMS.txt`. CI (`ci.yml`) runs the
@@ -85,14 +87,21 @@ same tests on every push and pull request.
 ## Develop, build, run
 
 ```bash
-cd frontend && npm install && cd ..
-wails dev                       # hot-reload development (tags come from wails.json)
-wails build                     # → build/bin/gos
-./build/bin/gos
+make deps        # npm ci + toolchain check
+make dev         # hot-reload app (test data in /tmp/gos-dev)
+make build       # → build/bin/gos, version taken from git
+make run         # build and start
+make check       # vet + race tests + TypeScript, like CI
+make help        # every target
 ```
 
+Without make: `cd frontend && npm install && cd .. && wails dev` / `wails build`.
 `wails.json` sets the `webkit2_41` build tag required on Ubuntu 24.04+.
 Set `GOS_DATA_DIR=/some/dir` to keep all data in one folder (portable mode).
+
+Other targets: `make build-windows` (cross-compiles `gos.exe` from Linux),
+`make package` (the Linux `.tar.gz` in `dist/`), `make install` / `make uninstall`
+(into `~/.local` with an app-menu entry). macOS builds need a Mac, or the release workflow.
 
 ## Configuration
 
