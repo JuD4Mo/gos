@@ -16,6 +16,7 @@ import (
 
 	"gos/internal/core"
 	"gos/internal/desktop"
+	"gos/internal/settings"
 	"gos/internal/storage"
 )
 
@@ -41,6 +42,15 @@ func run() error {
 	// tests, screenshots) instead of the XDG locations.
 	if root := os.Getenv("GOS_DATA_DIR"); root != "" {
 		paths = storage.UnderRoot(root)
+	}
+
+	if len(os.Args) == 2 && os.Args[1] == "--learnharness-status" {
+		prefs, err := settings.Open(paths.Config)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("gos-learnharness-v1 %t\n", prefs.Get().LearnHarness)
+		return nil
 	}
 
 	app := desktop.NewApp()
